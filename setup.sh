@@ -1,32 +1,37 @@
 #!/usr/bin/env bash
-# Exact Colemak Mod-DH at the Linux console (TTY) + Caps->Backspace.
-# Run as a normal user:  bash setup.sh   (it uses sudo where needed)
-# Safe to re-run.
+# Exact Colemak Mod-DH at the Linux console (TTY). Caps->Backspace included
+# (stock colemak already maps it). Run:  curl ... | bash   — safe to re-run.
 set -euo pipefail
 
-echo "==> Building Colemak Mod-DH console keymap..."
+echo "==> Locating stock colemak console keymap..."
+stock="$(find /usr/share/kbd/keymaps -iname 'colemak*.map.gz' 2>/dev/null | head -1)"
+[ -n "$stock" ] || { echo "ERROR: stock colemak keymap not found (install the 'kbd' package)"; exit 1; }
+echo "    found: $stock"
+
+echo "==> Building Colemak Mod-DH keymap (stock + 6 relocated keys)..."
 tmp="$(mktemp)"
-cat > "$tmp" <<'EOF'
-# Colemak Mod-DH for the Linux console = stock 'colemak' + the 6 keys DH relocates.
-# Also remaps CapsLock (keycode 58) to BackSpace.
-include "colemak"
+cat > "$tmp" <<EOF
+# Colemak Mod-DH = stock colemak + the 6 keys the DH mod relocates.
+include "$stock"
 keycode 20 = +b
 keycode 34 = +g
 keycode 35 = +m
 keycode 47 = +d
 keycode 48 = +v
 keycode 50 = +h
-keycode 58 = BackSpace
 EOF
+
+echo "==> Validating it compiles..."
+loadkeys -m "$tmp" >/dev/null
 
 echo "==> Installing to /usr/share/kbd/keymaps/colemak-dh.map"
 sudo install -Dm644 "$tmp" /usr/share/kbd/keymaps/colemak-dh.map
 rm -f "$tmp"
 
-echo "==> Test-loading it now..."
+echo "==> Loading it now..."
 sudo loadkeys colemak-dh
 
-echo "==> Persisting in /etc/vconsole.conf (KEYMAP=colemak-dh)"
+echo "==> Persisting in /etc/vconsole.conf (survives reboot + login prompt)"
 sudo touch /etc/vconsole.conf
 sudo sed -i '/^KEYMAP=/d' /etc/vconsole.conf
 echo 'KEYMAP=colemak-dh' | sudo tee -a /etc/vconsole.conf >/dev/null
@@ -36,12 +41,8 @@ sudo systemctl restart systemd-vconsole-setup || true
 
 cat <<DONE
 
-DONE — Colemak Mod-DH is ACTIVE now and will survive reboot,
-including at the TTY login prompt.
-
-Quick check (type these physical QWERTY keys, should produce):
-  T->b  G->g  H->m  V->d  B->v  M->h   and  CapsLock -> Backspace
-
-NOTE: your login password is now typed in Colemak-DH at the prompt.
-To revert: sudo sed -i '/^KEYMAP=/d' /etc/vconsole.conf && sudo loadkeys us
+DONE — Colemak Mod-DH is ACTIVE now and persists across reboots,
+including at the TTY login prompt.  Caps = Backspace.
+Check:  T->b  G->g  H->m  V->d  B->v  M->h
+Revert: sudo sed -i '/^KEYMAP=/d' /etc/vconsole.conf && sudo loadkeys us
 DONE
