@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exact Colemak Mod-DH at the Linux console (TTY). Caps->Backspace included
-# (stock colemak already maps it). Run:  curl ... | bash   — safe to re-run.
+# Colemak Mod-DH + Angle mod at the Linux console (TTY). Caps->Backspace
+# (stock colemak already maps it). Safe to re-run.
 set -euo pipefail
 
 echo "==> Locating stock colemak console keymap..."
@@ -8,17 +8,22 @@ stock="$(find /usr/share/kbd/keymaps -iname 'colemak*.map.gz' 2>/dev/null | head
 [ -n "$stock" ] || { echo "ERROR: stock colemak keymap not found (install the 'kbd' package)"; exit 1; }
 echo "    found: $stock"
 
-echo "==> Building Colemak Mod-DH keymap (stock + 6 relocated keys)..."
+echo "==> Building Colemak Mod-DH + Angle keymap..."
 tmp="$(mktemp)"
 cat > "$tmp" <<EOF
-# Colemak Mod-DH = stock colemak + the 6 keys the DH mod relocates.
+# Colemak Mod-DH + Angle = stock colemak with these keys relocated.
 include "$stock"
+# DH mod:
 keycode 20 = +b
 keycode 34 = +g
 keycode 35 = +m
-keycode 47 = +d
-keycode 48 = +v
 keycode 50 = +h
+# Angle mod (left bottom row shifts left, Z wraps to B spot): Z X C V B -> x c d v z
+keycode 44 = +x
+keycode 45 = +c
+keycode 46 = +d
+keycode 47 = +v
+keycode 48 = +z
 EOF
 
 echo "==> Validating it compiles..."
@@ -41,8 +46,8 @@ sudo systemctl restart systemd-vconsole-setup || true
 
 cat <<DONE
 
-DONE — Colemak Mod-DH is ACTIVE now and persists across reboots,
+DONE — Colemak Mod-DH + Angle is ACTIVE and persists across reboots,
 including at the TTY login prompt.  Caps = Backspace.
-Check:  T->b  G->g  H->m  V->d  B->v  M->h
+Bottom-left row (physical Z X C V B) now types: x c d v z
 Revert: sudo sed -i '/^KEYMAP=/d' /etc/vconsole.conf && sudo loadkeys us
 DONE
